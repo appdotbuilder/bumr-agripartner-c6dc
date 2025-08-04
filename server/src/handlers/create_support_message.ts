@@ -1,16 +1,36 @@
 
+import { db } from '../db';
+import { supportMessagesTable } from '../db/schema';
 import { type CreateSupportMessageInput, type SupportMessage } from '../schema';
 
 export async function createSupportMessage(input: CreateSupportMessageInput, userId: number): Promise<SupportMessage> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to create a new support message from the user
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+  try {
+    // Insert support message record
+    const result = await db.insert(supportMessagesTable)
+      .values({
         user_id: userId,
         subject: input.subject,
         message: input.message,
-        status: 'open',
-        created_at: new Date(),
-        updated_at: new Date()
-    } as SupportMessage);
+        status: 'open' // Default status
+      })
+      .returning()
+      .execute();
+
+    // Return the created support message
+    const supportMessage = result[0];
+    return {
+      ...supportMessage,
+      // All fields are already in correct format for SupportMessage type
+      id: supportMessage.id,
+      user_id: supportMessage.user_id,
+      subject: supportMessage.subject,
+      message: supportMessage.message,
+      status: supportMessage.status,
+      created_at: supportMessage.created_at,
+      updated_at: supportMessage.updated_at
+    };
+  } catch (error) {
+    console.error('Support message creation failed:', error);
+    throw error;
+  }
 }

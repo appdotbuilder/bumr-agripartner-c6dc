@@ -1,8 +1,19 @@
 
+import { db } from '../db';
+import { supportMessagesTable } from '../db/schema';
 import { type SupportMessage } from '../schema';
+import { eq } from 'drizzle-orm';
 
 export async function getUserSupportMessages(userId: number): Promise<SupportMessage[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to fetch all support messages created by the user
-    return Promise.resolve([]);
+  try {
+    const results = await db.select()
+      .from(supportMessagesTable)
+      .where(eq(supportMessagesTable.user_id, userId))
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch user support messages:', error);
+    throw error;
+  }
 }

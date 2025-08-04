@@ -1,16 +1,38 @@
 
+import { db } from '../db';
+import { usersTable } from '../db/schema';
 import { type RegisterUserInput, type UserProfile } from '../schema';
 
-export async function registerUser(input: RegisterUserInput): Promise<UserProfile> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to register a new user by hashing their password
-    // and storing their information in the database, then returning their profile
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+export const registerUser = async (input: RegisterUserInput): Promise<UserProfile> => {
+  try {
+    // Hash the password using Bun's built-in password hashing
+    const password_hash = await Bun.password.hash(input.password);
+
+    // Insert user record
+    const result = await db.insert(usersTable)
+      .values({
         email: input.email,
+        password_hash,
         first_name: input.first_name,
         last_name: input.last_name,
-        phone: input.phone || null,
-        created_at: new Date()
-    } as UserProfile);
-}
+        phone: input.phone
+      })
+      .returning()
+      .execute();
+
+    const user = result[0];
+    
+    // Return user profile without sensitive data
+    return {
+      id: user.id,
+      email: user.email,
+      first_name: user.first_name,
+      last_name: user.last_name,
+      phone: user.phone,
+      created_at: user.created_at
+    };
+  } catch (error) {
+    console.error('User registration failed:', error);
+    throw error;
+  }
+};
